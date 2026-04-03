@@ -1,0 +1,9 @@
+# DeepFake Shield Frontend Link
+
+To access the fully functional DeepFake Shield frontend, ensure you have a local server running (e.g., `python -m http.server 3000` in this directory).
+
+Then open this link in your browser:
+http://localhost:3000
+
+---
+Note: The FastAPI backend must also be running on port 8000 for scans to work successfully.

@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DeepFake Shield - Advanced AI Forensics</title>
+    <!-- React and ReactDOM via CDN -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <!-- Babel standalone for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+        :root {
+            --bg-color: #0b0e14;
+            --sidebar-bg: #0d1117;
+            --card-bg: rgba(22, 27, 34, 0.7);
+            --panel-bg: rgba(13, 17, 23, 0.9);
+            --border-color: rgba(255, 255, 255, 0.1);
+            --accent-color: #58a6ff;
+            --accent-glow: rgba(88, 166, 255, 0.4);
+            --text-primary: #c9d1d9;
+            --text-secondary: #8b949e;
+
+            --status-real: #2ea043;
+            --status-real-glow: rgba(46, 160, 67, 0.2);
+            --status-suspicious: #d29922;
+            --status-suspicious-glow: rgba(210, 153, 34, 0.2);
+            --status-deepfake: #f85149;
+            --status-deepfake-glow: rgba(248, 81, 73, 0.2);
+        }
+
+        body {
+            margin: 0;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            overflow-x: hidden;
+        }
+
+        /* Layout */
+        .app-layout {
+            display: flex;
+            width: 100%;
+            height: 100vh;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 280px;
+            background: var(--sidebar-bg);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+        }
+
+        .sidebar-header {
+            padding: 24px;
+            border-bottom: 1px solid var(--border-color);
+            font-weight: 700;
+            font-size: 1.2rem;
+            color: var(--accent-color);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .history-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px;
+        }
+
+        .history-item {
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid transparent;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .history-item:hover {
+            background: rgba(255, 255, 255, 0.05);
+            border-color: var(--border-color);
+        }
+
+        .history-item.active {
+            background: rgba(88, 166, 255, 0.1);
+            border-color: var(--accent-color);
+        }
+
+        .history-name {
+            font-size: 0.9rem;
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .history-meta {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            margin-top: 4px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 40px;
+            background-image: radial-gradient(circle at 50% 0%, rgba(88, 166, 255, 0.05), transparent 50%);
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        header {
+            margin-bottom: 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 2rem;
+            background: linear-gradient(135deg, #58a6ff, #a371f7);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* Hero / Upload Section */
+        .upload-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 30px;
+            margin-bottom: 30px;
+            backdrop-filter: blur(10px);
+        }
+
+        .upload-area {
+            border: 2px dashed var(--border-color);
+            border-radius: 12px;
+            padding: 40px 20px;
+            text-align: center;
+            transition: all 0.3s;
+            cursor: pointer;
+            background: rgba(0, 0, 0, 0.2);
+            position: relative;
+        }
+
+        .upload-area:hover {
+            border-color: var(--accent-color);
+            background: rgba(88, 166, 255, 0.03);
+        }
+
+        .upload-area.active {
+            border-color: var(--accent-color);
+            background: rgba(88, 166, 255, 0.08);
+            box-shadow: 0 0 20px var(--accent-glow);
+            transform: scale(1.01);
+        }
+
+        .file-input {
+            position: absolute;
+            inset: 0;
+            opacity: 0;
+            cursor: pointer;
+        }
+
+        .media-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 14px;
+            border-radius: 20px;
+            background: rgba(88, 166, 255, 0.15);
+            border: 1px solid var(--accent-color);
+            color: var(--accent-color);
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-top: 15px;
+            text-transform: uppercase;
+        }
+
+        /* URL Scanner */
+        .url-scanner {
+            margin-top: 24px;
+            display: flex;
+            gap: 10px;
+        }
+
+        .url-input {
+            flex: 1;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 12px 16px;
+            color: white;
+            outline: none;
+        }
+
+        .url-input:focus {
+            border-color: var(--accent-color);
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            border: none;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: #1f6feb;
+            color: white;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: #388bfd;
+            transform: translateY(-1px);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        /* Multi-step Loading */
+        .loading-modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(11, 14, 20, 0.95);
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 40px;
+            backdrop-filter: blur(5px);
+        }
+
+        .loading-steps {
+            width: 100%;
+            max-width: 500px;
+            margin-top: 40px;
+        }
+
+        .step-item {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 20px;
+            color: var(--text-secondary);
+            transition: color 0.3s;
+        }
+
+        .step-item.active {
+            color: var(--accent-color);
+            font-weight: 700;
+        }
+
+        .step-item.completed {
+            color: var(--status-real);
+        }
+
+        .step-circle {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            border: 2px solid currentColor;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem;
+            flex-shrink: 0;
+        }
+
+        .progress-bar-container {
+            width: 100%;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 3px;
+            margin-top: 30px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--accent-color);
+            box-shadow: 0 0 10px var(--accent-glow);
+            transition: width 0.5s ease;
+        }
+
+        /* Heatmap Overlay */
+        .heatmap-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin: 0 auto;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid var(--border-color);
+        }
+
+        .base-image {
+            width: 100%;
+            display: block;
+            filter: brightness(0.9);
+        }
+
+        .heatmap-overlay {
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle at 30% 40%, rgba(248, 81, 73, 0.6), transparent 40%),
+                radial-gradient(circle at 70% 60%, rgba(248, 81, 73, 0.4), transparent 35%);
+            mix-blend-mode: overlay;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+            pointer-events: none;
+        }
+
+        .heatmap-overlay.visible {
+            opacity: 1;
+        }
+
+        /* Dashboard and Gallery */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 24px;
+        }
+
+        .centered-card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+
+        .label {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 15px;
+        }
+
+        .score-circle {
+            width: 120px;
+            height: 120px;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .score-circle svg {
+            width: 100%;
+            height: 100%;
+            transform: rotate(-90deg);
+        }
+
+        .score-circle circle {
+            fill: none;
+            stroke-width: 8;
+            stroke-linecap: round;
+        }
+
+        .score-circle .bg {
+            stroke: #21262d;
+        }
+
+        .score-circle .progress {
+            stroke: var(--status-color);
+            transition: stroke-dasharray 1s ease-in-out;
+        }
+
+        .score-text {
+            position: absolute;
+            font-size: 1.8rem;
+            font-weight: 700;
+        }
+
+        .risk-badge {
+            font-size: 1.4rem;
+            font-weight: 800;
+            padding: 10px 20px;
+            border-radius: 8px;
+            background: var(--status-glow);
+            color: var(--status-color);
+            border: 1px solid var(--status-color);
+            margin-top: 10px;
+        }
+
+        /* Frame Gallery */
+        .frame-viewer {
+            margin-top: 20px;
+        }
+
+        .frame-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 16px;
+            margin-top: 16px;
+        }
+
+        .frame-card {
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            overflow: hidden;
+            transition: transform 0.2s;
+        }
+
+        .frame-card:hover {
+            transform: translateY(-4px);
+        }
+
+        .frame-img {
+            width: 100%;
+            height: 120px;
+            background: #21262d;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+        }
+
+        .frame-info {
+            padding: 12px;
+        }
+
+        .frame-meta {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            margin-bottom: 4px;
+        }
+
+        .frame-prob {
+            font-weight: 700;
+            color: var(--status-deepfake);
+        }
+
+        /* Signals */
+        .signals-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .signal-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .signal-item:last-child {
+            border: none;
+        }
+
+        .toggle-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-color);
+            padding: 8px 16px;
+            border-radius: 6px;
+            color: white;
+            cursor: pointer;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .toggle-btn.active {
+            background: var(--status-deepfake-glow);
+            border-color: var(--status-deepfake);
+            color: #ff9a9e;
+        }
+
+        /* Helpers */
+        .mt-20 {
+            margin-top: 20px;
+        }
+
+        /* Responsive Mobile Styles */
+        @media (max-width: 768px) {
+            .app-layout {
+                flex-direction: column;
+            }
+            .sidebar {
+                width: 100%;
+                height: 250px;
+                border-right: none;
+                border-bottom: 1px solid var(--border-color);
+            }
+            .main-content {
+                padding: 20px 15px;
+            }
+            h1 {
+                font-size: 1.5rem;
+            }
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+            .url-scanner {
+                flex-direction: column;
+            }
+            .upload-area {
+                padding: 20px 10px;
+            }
+            .dev-buttons {
+                flex-direction: column;
+            }
+            .summary-grid {
+                grid-template-columns: 1fr !important;
+                gap: 15px !important;
+            }
+            .summary-item {
+                padding-bottom: 10px;
+                border-bottom: 1px solid rgba(255,255,255,0.1);
+            }
+            .summary-item:last-child {
+                border-bottom: none;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div id="root" style="width: 100%;"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        function App() {
+            const [file, setFile] = useState(null);
+            const [url, setUrl] = useState('');
+            const [loading, setLoading] = useState(false);
+            const [loadingStep, setLoadingStep] = useState(0);
+            const [result, setResult] = useState(null);
+            const [history, setHistory] = useState([]);
+            const [isDragging, setIsDragging] = useState(false);
+            const [showHeatmap, setShowHeatmap] = useState(false);
+
+            const steps = [
+                "Uploading media content...",
+                "Running forensic AI analysis...",
+                "Detecting manipulation artifacts...",
+                "Generating final verification report..."
+            ];
+
+            // Fetch history from local storage on mount
+            useEffect(() => {
+                const saved = localStorage.getItem('df_history');
+                if (saved) setHistory(JSON.parse(saved));
+            }, []);
+
+            const addToHistory = (item) => {
+                const newHistory = [item, ...history].slice(0, 20);
+                setHistory(newHistory);
+                localStorage.setItem('df_history', JSON.stringify(newHistory));
+            };
+
+            const runLoadingSequence = async () => {
+                setLoading(true);
+                for (let i = 0; i < steps.length; i++) {
+                    setLoadingStep(i);
+                    await new Promise(r => setTimeout(r, 600 + Math.random() * 800));
+                }
+            };
+
+            const getMediaType = (filename) => {
+                if (!filename) return null;
+                const ext = filename.split('.').pop().toLowerCase();
+                if (['jpg', 'jpeg', 'png', 'webp'].includes(ext)) return 'Image';
+                if (['mp4', 'mov', 'avi', 'mkv', 'webm'].includes(ext)) return 'Video';
+                if (['mp3', 'wav', 'ogg', 'flac', 'm4a'].includes(ext)) return 'Audio';
+                return 'Media';
+            };
+
+            const handleAnalyze = async (targetFile = file) => {
+                if (!targetFile) {
+                    alert("Please upload a file before scanning.");
+                    return;
+                }
+                await runLoadingSequence();
+
+                try {
+                    console.log("Uploading file...");
+                    const formData = new FormData();
+                    formData.append('file', targetFile);
+
+                    const response = await fetch(`/analyze`, {
+                        method: 'POST',
+                        body: formData
+                    });
+
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+
+                    const result = await response.json();
+                    console.log("Backend response:", result);
+
+                    const report = {
+                        id: Date.now(),
+                        name: targetFile.name,
+                        date: new Date().toLocaleString(),
+                        ...result
+                    };
+
+                    setResult(report);
+                    addToHistory(report);
+                } catch (err) {
+                    console.error("Fetch error:", err);
+                    alert("Analysis failed. Please try again.");
+                } finally {
+                    setLoading(false);
+                    setLoadingStep(0);
+                }
+            };
+
+            const handleURLScan = async () => {
+                if (!url) return;
+                await runLoadingSequence();
+                try {
+                    const response = await fetch(`/api/v1/scan-url?url=${encodeURIComponent(url)}`, {
+                        method: 'POST'
+                    });
+                    const data = await response.json();
+
+                    const report = {
+                        id: Date.now(),
+                        name: `URL: ${url.substring(0, 20)}...`,
+                        date: new Date().toLocaleString(),
+                        ...data
+                    };
+
+                    setResult(report);
+                    addToHistory(report);
+                } catch (err) {
+                    alert("URL scan failed.");
+                } finally {
+                    setLoading(false);
+                    setLoadingStep(0);
+                }
+            };
+
+            const handleDownload = async () => {
+                window.location.href = `/api/v1/download-report`;
+            };
+
+            const getStatusColor = (res) => {
+                if (!res) return {};
+                const v = (res.label || "").toLowerCase();
+                if (v.includes('real')) return { color: 'var(--status-real)', glow: 'var(--status-real-glow)' };
+                if (v.includes('voice')) return { color: 'var(--status-suspicious)', glow: 'var(--status-suspicious-glow)' };
+                return { color: 'var(--status-deepfake)', glow: 'var(--status-deepfake-glow)' };
+            };
+
+            const theme = getStatusColor(result);
+            const mediaType = getMediaType(file?.name);
+
+            return (
+                <div className="app-layout">
+                    {/* Sidebar */}
+                    <aside className="sidebar">
+                        <div className="sidebar-header">🛡️ Shield History</div>
+                        <div className="history-list">
+                            {history.length === 0 && <p style={{ color: 'var(--text-secondary)', padding: '20px', fontSize: '0.9rem' }}>No recent scans</p>}
+                            {history.map(item => (
+                                <div
+                                    key={item.id}
+                                    className={`history-item ${result && result.id === item.id ? 'active' : ''}`}
+                                    onClick={() => { setResult(item); setShowHeatmap(false); }}
+                                >
+                                    <div className="history-name">{item.name}</div>
+                                    <div className="history-meta">
+                                        <span>{item.confidence}% Conf</span>
+                                        <span>{item.label}</span>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </aside>
+
+                    {/* Main Content */}
+                    <main className="main-content">
+                        <div className="container">
+                            <header>
+                                <h1>DeepFake Shield</h1>
+                                <button className="btn btn-secondary" onClick={() => { setResult(null); setFile(null); setUrl(''); setShowHeatmap(false); }}>Clear</button>
+                            </header>
+
+                            {/* Upload Card */}
+                            <div className="upload-card">
+                                <div
+                                    className={`upload-area ${isDragging ? 'active' : ''}`}
+                                    onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
+                                    onDragLeave={() => setIsDragging(false)}
+                                    onDrop={(e) => {
+                                        e.preventDefault();
+                                        setIsDragging(false);
+                                        if (e.dataTransfer.files[0]) setFile(e.dataTransfer.files[0]);
+                                    }}
+                                >
+                                    <input type="file" className="file-input" onChange={e => setFile(e.target.files[0])} />
+                                    <div style={{ fontSize: '3rem', marginBottom: '10px' }}>{file ? '📄' : '☁️'}</div>
+                                    <p style={{ fontSize: '1.1rem' }}>{file ? file.name : 'Drop your media here to analyze'}</p>
+                                    <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem' }}>Supports Video, Audio, and Image forensics</p>
+
+                                    {file && <div className="media-badge">⭐ {mediaType} Detected</div>}
+                                </div>
+
+                                {file && (
+                                    <button className="btn btn-primary mt-20" style={{ width: '100%', fontSize: '1.1rem', height: '54px' }} onClick={() => handleAnalyze(file)}>
+                                        Start Forensic Scan
+                                    </button>
+                                )}
+
+                                <div className="url-scanner">
+                                    <input
+                                        type="text"
+                                        className="url-input"
+                                        placeholder="Paste Instagram / Twitter / YouTube link"
+                                        value={url}
+                                        onChange={e => setUrl(e.target.value)}
+                                    />
+                                    <button className="btn btn-secondary" onClick={handleURLScan}>Scan URL</button>
+                                </div>
+                            </div>
+
+                            {/* Developer Testing Panel */}
+                            <div className="card mt-20" style={{ marginBottom: '30px', background: 'rgba(0,0,0,0.2)', border: '1px solid rgba(255,255,255,0.1)' }}>
+                                <div className="label">🧪 Developer Testing Panel</div>
+                                <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '15px' }}>
+                                    Upload known baseline media to verify system accuracy and view raw probabilities.
+                                </p>
+                                <div className="dev-buttons" style={{ display: 'flex', gap: '15px' }}>
+                                    <button className="btn btn-secondary" style={{ flex: 1, border: '1px dashed var(--status-deepfake)' }} onClick={() => document.getElementById('dev-upload-ai').click()}>
+                                        🤖 Upload Known AI
+                                    </button>
+                                    <button className="btn btn-secondary" style={{ flex: 1, border: '1px dashed var(--status-real)' }} onClick={() => document.getElementById('dev-upload-real').click()}>
+                                        📸 Upload Known Real
+                                    </button>
+                                    <input type="file" id="dev-upload-ai" style={{ display: 'none' }} accept="image/*,video/*,audio/*" onChange={(e) => {
+                                        if (e.target.files[0]) {
+                                            setFile(e.target.files[0]);
+                                            handleAnalyze(e.target.files[0]);
+                                        }
+                                    }} />
+                                    <input type="file" id="dev-upload-real" style={{ display: 'none' }} accept="image/*,video/*,audio/*" onChange={(e) => {
+                                        if (e.target.files[0]) {
+                                            setFile(e.target.files[0]);
+                                            handleAnalyze(e.target.files[0]);
+                                        }
+                                    }} />
+                                </div>
+                            </div>
+
+                            {/* Results Summary Panel (Required Fix) */}
+                            {result && (
+                                <div className="card mt-20" style={{ border: '2px solid var(--accent-color)', background: 'rgba(88, 166, 255, 0.05)' }}>
+                                    <div className="label">Scan Result Summary</div>
+                                    <div className="summary-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '20px', textAlign: 'center' }}>
+                                        <div className="summary-item">
+                                            <div style={{ color: 'var(--text-secondary)', fontSize: '0.8rem', marginBottom: '5px' }}>MEDIA TYPE</div>
+                                            <div style={{ fontVariant: 'small-caps', fontWeight: '700' }}>{result.media_type}</div>
+                                        </div>
+                                        <div className="summary-item">
+                                            <div style={{ color: 'var(--text-secondary)', fontSize: '0.8rem', marginBottom: '5px' }}>RESULT</div>
+                                            <div style={{ fontWeight: '700', color: (result.label === 'Fake' || result.label === 'AI Generated') ? 'var(--status-deepfake)' : 'var(--status-real)' }}>{result.label}</div>
+                                        </div>
+                                        <div className="summary-item">
+                                            <div style={{ color: 'var(--text-secondary)', fontSize: '0.8rem', marginBottom: '5px' }}>CONFIDENCE</div>
+                                            <div style={{ fontWeight: '700' }}>{result.confidence}%</div>
+                                        </div>
+                                    </div>
+
+                                    {/* AI vs Real Probability Bar */}
+                                    <div style={{ marginTop: '20px' }}>
+                                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
+                                            <span>AI Probability</span>
+                                            <span>Real Probability</span>
+                                        </div>
+                                        <div style={{ display: 'flex', height: '20px', borderRadius: '4px', overflow: 'hidden', marginTop: '5px' }}>
+                                            <div style={{ width: `${(result.ai_probability || 0) * 100}%`, backgroundColor: 'var(--status-deepfake)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontSize: '0.8rem', fontWeight: 'bold' }}>
+                                                {((result.ai_probability || 0) * 100).toFixed(0)}%
+                                            </div>
+                                            <div style={{ width: `${(result.real_probability || 0) * 100}%`, backgroundColor: 'var(--status-real)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontSize: '0.8rem', fontWeight: 'bold' }}>
+                                                {((result.real_probability || 0) * 100).toFixed(0)}%
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    {/* Analysis Output Section */}
+                                    <div style={{ marginTop: '20px', padding: '15px', background: 'rgba(0, 0, 0, 0.3)', borderRadius: '8px', borderLeft: `4px solid ${(result.label === 'Fake' || result.label === 'AI Generated') ? 'var(--status-deepfake)' : 'var(--status-real)'}` }}>
+                                        <div style={{ color: 'var(--text-secondary)', fontSize: '0.8rem', marginBottom: '5px', fontWeight: 'bold' }}>FORENSIC ANALYSIS</div>
+                                        <div style={{ fontSize: '0.95rem', lineHeight: '1.5' }}>{result.analysis}</div>
+                                        {result.anomalies && result.anomalies.length > 0 && (
+                                            <div style={{ marginTop: '10px' }}>
+                                                <div style={{ color: 'var(--text-secondary)', fontSize: '0.8rem', marginBottom: '5px' }}>DETECTED ARTIFACTS</div>
+                                                <ul style={{ margin: '0', paddingLeft: '20px', fontSize: '0.9rem', color: 'var(--status-deepfake)' }}>
+                                                    {result.anomalies.map((anom, i) => <li key={i}>{anom}</li>)}
+                                                </ul>
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    {result.has_exif && (
+                                        <div style={{ marginTop: '15px', color: 'var(--status-real)', fontSize: '0.85rem', textAlign: 'center' }}>
+                                            🛡️ Original Camera Metadata (EXIF) Detected
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+
+                            {/* Dashboard */}
+                            {result && (
+                                <div className="analysis-results" style={{ '--status-color': theme.color, '--status-glow': theme.glow, marginTop: '40px' }}>
+                                    <div className="dashboard-grid">
+                                        <div className="card centered-card">
+                                            <div className="label">AI Probability</div>
+                                            <div className="score-circle">
+                                                <svg viewBox="0 0 100 100">
+                                                    <circle className="bg" cx="50" cy="50" r="45" />
+                                                    <circle
+                                                        className="progress" cx="50" cy="50" r="45"
+                                                        style={{ strokeDasharray: `${(result.ai_probability || 0) * 283} 283` }}
+                                                    />
+                                                </svg>
+                                                <div className="score-text">{((result.ai_probability || 0) * 100).toFixed(0)}%</div>
+                                            </div>
+                                        </div>
+                                        <div className="card centered-card">
+                                            <div className="label">Forensic Verdict</div>
+                                            <div className="risk-badge" style={{
+                                                color: result.label === 'AI Generated' ? 'var(--status-deepfake)' : 'var(--status-real)',
+                                                borderColor: result.label === 'AI Generated' ? 'var(--status-deepfake)' : 'var(--status-real)'
+                                            }}>
+                                                {result.label === 'AI Generated' ? 'AI Generated Content Detected' : result.label === 'Real' ? 'Authentic Media' : result.label}
+                                            </div>
+                                            <p style={{ marginTop: '15px', color: 'var(--text-secondary)', fontWeight: '600' }}>
+                                                Confidence: {result.confidence}%
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    {/* Heatmap Section for Images */}
+                                    {result.media_type === 'image' && file && (
+                                        <div className="card mt-20">
+                                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                                <div className="label">Forensic Artifact Visualization</div>
+                                                <button className={`toggle-btn ${showHeatmap ? 'active' : ''}`} onClick={() => setShowHeatmap(!showHeatmap)}>
+                                                    {showHeatmap ? '🔥 Heatmap Active' : '🔍 Show AI Heatmap'}
+                                                </button>
+                                            </div>
+                                            <div className="heatmap-container" style={{ position: 'relative' }}>
+                                                <img src={URL.createObjectURL(file)} className="base-image" alt="Analyzed" />
+                                                <div className={`heatmap-overlay-improved ${showHeatmap ? 'visible' : ''}`} style={{
+                                                    position: 'absolute',
+                                                    inset: 0,
+                                                    pointerEvents: 'none',
+                                                    opacity: showHeatmap ? 1 : 0,
+                                                    transition: 'opacity 0.5s ease',
+                                                    background: result.heatmap_regions ?
+                                                        result.heatmap_regions.map(r => `radial-gradient(circle at ${r.x}% ${r.y}%, rgba(248, 81, 73, ${r.intensity}), transparent 20%)`).join(', ') :
+                                                        'none'
+                                                }}></div>
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    {/* Signals Panel - with safety checks */}
+                                    <div className="card mt-20">
+                                        <div className="label">Analysis Details</div>
+                                        <p style={{ color: 'var(--text-secondary)', lineHeight: '1.6', fontSize: '0.95rem' }}>
+                                            {result.analysis}
+                                        </p>
+
+                                        {result.anomalies && result.anomalies.length > 0 && (
+                                            <ul className="signals-list" style={{ marginTop: '15px' }}>
+                                                {result.anomalies.map((ano, idx) => (
+                                                    <li key={idx} className="signal-item">
+                                                        <span className="step-circle" style={{ borderColor: 'var(--status-deepfake)', color: 'var(--status-deepfake)' }}>!</span>
+                                                        {ano}
+                                                    </li>
+                                                ))}
+                                            </ul>
+                                        )}
+                                    </div>
+                                    {/* Video Frames Viewer */}
+                                    {result.media_type === 'video' && result.suspicious_frames && result.suspicious_frames.length > 0 && (
+                                        <div className="mt-20">
+                                            <div className="label">Suspicious Frame Gallery</div>
+                                            <div className="frame-grid">
+                                                {result.suspicious_frames.map((frame, idx) => (
+                                                    <div key={idx} className="frame-card">
+                                                        <div className="frame-img">🖼️</div>
+                                                        <div className="frame-info">
+                                                            <div className="frame-meta"><span>Frame #{frame.frame_number}</span><span>{frame.timestamp}</span></div>
+                                                            <div className="frame-prob">Prob: {(frame.deepfake_probability * 100).toFixed(0)}%</div>
+                                                        </div>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    <div style={{ display: 'flex', gap: '15px', marginTop: '30px' }}>
+                                        <button className="btn btn-primary" onClick={handleDownload} style={{ flex: 1 }}>
+                                            📥 Download Verification Report
+                                        </button>
+                                        <button className="btn btn-secondary" onClick={() => { setResult(null); setFile(null); }}>
+                                            New Analysis
+                                        </button>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    </main>
+
+                    {/* Loading Barrier */}
+                    {loading && (
+                        <div className="loading-modal">
+                            <div className="spinner" style={{ width: '60px', height: '60px', borderWidth: '5px' }}></div>
+                            <div className="loading-steps">
+                                {steps.map((text, idx) => (
+                                    <div key={idx} className={`step-item ${idx === loadingStep ? 'active' : (idx < loadingStep ? 'completed' : '')}`}>
+                                        <div className="step-circle">{idx < loadingStep ? '✓' : idx + 1}</div>
+                                        <div>{text}</div>
+                                    </div>
+                                ))}
+                            </div>
+                            <div className="progress-bar-container">
+                                <div className="progress-fill" style={{ width: `${((loadingStep + 1) / steps.length) * 100}%` }}></div>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+
+</html>
